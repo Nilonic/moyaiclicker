@@ -1,8 +1,9 @@
+
 name: deploy to GHP
 
 on:
   schedule:
-    - cron: "0 0 * * 1" # every Monday at midnight UTC
+    - cron: "0 0 * * 1" # Every Monday at midnight UTC
   workflow_dispatch:
 
 permissions:
@@ -17,64 +18,59 @@ concurrency:
 jobs:
   deployDatShiz:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+
+    outputs:
+      should_deploy: ${{ steps.weekcheck.outputs.run }}
 
     steps:
-      - name: Determine if this is an even week
-        if: github.event_name != 'workflow_dispatch'
+      - name: Determine if deployment should run
         id: weekcheck
         run: |
-          WEEK=$(date +%U)
-          if (( WEEK % 2 == 0 )); then
-            echo "run=true" >> $GITHUB_OUTPUT
-            echo "proceeding with deploy"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "Manual deployment requested."
           else
-            echo "run=false" >> $GITHUB_OUTPUT
-            echo "skipping deploy"
+            WEEK=$(date -u +%U)
+
+            if (( WEEK % 2 == 0 )); then
+              echo "run=true" >> "$GITHUB_OUTPUT"
+              echo "Even week: proceeding with deployment."
+            else
+              echo "run=false" >> "$GITHUB_OUTPUT"
+              echo "Odd week: skipping deployment."
+            fi
           fi
 
-      - name: Force run for manual dispatch
-        if: github.event_name == 'workflow_dispatch'
-        id: weekcheck_forced
-        run: |
-          echo "run=true" >> $GITHUB_OUTPUT
-
       - name: Checkout
-        if: steps.weekcheck.outputs.run == 'true' || steps.weekcheck_forced.outputs.run == 'true'
+        if: steps.weekcheck.outputs.run == 'true'
         uses: actions/checkout@v4
 
       - name: Setup Node
-        if: steps.weekcheck.outputs.run == 'true' || steps.weekcheck_forced.outputs.run == 'true'
+        if: steps.weekcheck.outputs.run == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
 
-      - name: Make sure we are in sync
-        if: steps.weekcheck.outputs.run == 'true' || steps.weekcheck_forced.outputs.run == 'true'
-        run: npm install
-
       - name: Install dependencies
-        if: steps.weekcheck.outputs.run == 'true' || steps.weekcheck_forced.outputs.run == 'true'
+        if: steps.weekcheck.outputs.run == 'true'
         run: npm ci
 
       - name: Build
-        if: steps.weekcheck.outputs.run == 'true' || steps.weekcheck_forced.outputs.run == 'true'
+        if: steps.weekcheck.outputs.run == 'true'
         run: npm run build
 
       - name: Setup Pages
-        if: steps.weekcheck.outputs.run == 'true' || steps.weekcheck_forced.outputs.run == 'true'
+        if: steps.weekcheck.outputs.run == 'true'
         uses: actions/configure-pages@v5
 
       - name: Upload artifact
-        if: steps.weekcheck.outputs.run == 'true' || steps.weekcheck_forced.outputs.run == 'true'
+        if: steps.weekcheck.outputs.run == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
       - name: Deploy to GitHub Pages
-        if: steps.weekcheck.outputs.run == 'true' || steps.weekcheck_forced.outputs.run == 'true'
+        if: steps.weekcheck.outputs.run == 'true'
         id: deployment
         uses: actions/deploy-pages@v4
