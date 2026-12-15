@@ -52,6 +52,10 @@ jobs:
           node-version: 20
           cache: npm
 
+      - name: Check we are actually up to date
+        if: steps.weekcheck.outputs.run == 'true'
+        run: npm install
+
       - name: Install dependencies
         if: steps.weekcheck.outputs.run == 'true'
         run: npm ci
