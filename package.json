@@ -20,7 +20,7 @@
     "test": "webpack && copyfiles -u 0 dev.html moyai.png favicon.ico vine-boom.mp3 curver.txt dist && cd dist && py -m http.server 5000"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.20",
+    "@babel/core": "^8.1.8",
     "@babel/preset-env": "^7.28.5",
     "babel-loader": "^10.0.0",
     "copyfiles": "^2.4.1",
